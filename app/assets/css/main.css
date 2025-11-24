@@ -1,1 +1,39 @@
-@import "tailwindcss"
+@layer theme, base, components, utilities;
+
+@import "tailwindcss";
+@import "tailwindcss/theme.css" layer(theme);
+/* @import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities); */
+
+@theme inline {
+  --font-sans: "Manrope", sans-serif;
+  --font-geist: "Geist Mono", "monospace";
+}
+
+/* @layer components {
+
+} */
+
+.marquee {
+  @apply text-gray-500;
+}
+
+.pane {
+  @apply font-sans;
+}
+
+.hero {
+  @apply font-sans;
+}
+
+.copy-block p .word {
+  will-change: transform;
+}
+
+.scroll-indicator {
+  @apply absolute top-8 right-8 w-40 h-[0.1rem] bg-[#2f2f2f] rounded-sm;
+
+  &::after {
+    @apply content-[""] absolute top-0 right-0 rounded-sm w-full h-full bg-white origin-left will-change-transform;
+  }
+}
