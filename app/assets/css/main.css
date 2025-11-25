@@ -15,7 +15,15 @@
 } */
 
 .marquee {
-  @apply text-gray-500;
+  @apply absolute left-0 bottom-8 w-full overflow-hidden h-30 flex items-center;
+
+  & .marquee-track {
+    @apply flex gap-3 will-change-transform;
+
+    & .marquee-item {
+      @apply w-50 h-32 rounded-sm overflow-hidden;
+    }
+  }
 }
 
 .pane {
@@ -34,6 +42,8 @@
   @apply absolute top-8 right-8 w-40 h-[0.1rem] bg-[#2f2f2f] rounded-sm;
 
   &::after {
-    @apply content-[""] absolute top-0 right-0 rounded-sm w-full h-full bg-white origin-left will-change-transform;
+    @apply content-[""] absolute top-0 right-0 rounded-sm w-full h-full;
+    @apply bg-white origin-[left] will-change-transform;
+    @apply scale-x-(--progress,0);
   }
 }

@@ -1,10 +1,110 @@
 <script lang="ts" setup>
+const { 
+  $gsap: gsap, 
+  $lenis: lenis, 
+  $SplitText: SplitText, 
+  $ScrollTrigger: ScrollTrigger
+} = useNuxtApp()
+
+const targetVelocity = ref(0)
+const marqueePosition = ref(0)
+const smoothVelocity = ref(0)
+const overlapCount = ref(3)
+const indicator = useTemplateRef('scroll-indicator')
+const track = useTemplateRef('marquee-track')
+
+const getWordProgress = (phaseProgress: number, wordIndex: number, totalWords: number) => {
+  const totalLength = 1 + overlapCount.value / totalWords
+  const scale =
+    1 /
+    Math.min(
+      totalLength,
+      1 + (totalWords - 1) / totalWords + overlapCount.value / totalWords
+    )
+
+  const startTime = (wordIndex / totalWords) * scale
+  const endTime = startTime + (overlapCount.value / totalWords) * scale
+  const duration = endTime - startTime
+
+  if (phaseProgress <= startTime) return 0
+  if (phaseProgress >= endTime) return 1
+  return (phaseProgress - startTime) / duration
+}
+
+const animateBlock = (outBlock: SplitText, inBlock: SplitText, phaseProgress: number) => {
+  outBlock.words.forEach((word, i) => {
+    const progress = getWordProgress(phaseProgress, i, outBlock.words.length)
+    gsap.set(word, { yPercent: progress * 100 })
+  })
+  
+  inBlock.words.forEach((word, i) => {
+    const progress = getWordProgress(phaseProgress, i, inBlock.words.length)
+    gsap.set(word, { yPercent: 100 - progress * 100 })
+  })
+}
+
+onMounted(() => {
+  lenis.on('scroll', (e) => {
+    targetVelocity.value = Math.abs(e.velocity) * 0.02
+    ScrollTrigger.update()
+  })
+
+  gsap.ticker.add((time) => lenis.raf(time * 1000))
+  gsap.ticker.lagSmoothing(0)
+
+  const textBlocks = gsap.utils.toArray(".copy-block p")
+  const splitInstances = textBlocks.map((block) => SplitText.create(block as gsap.DOMTarget, { type: 'words', mask: 'words' }))
+
+  gsap.set(splitInstances[1]!.words, { yPercent: 100 })
+  gsap.set(splitInstances[2]!.words, { yPercent: 100 })
+
+  const items = gsap.utils.toArray(".marquee-item")
+  items.forEach((item) => track.value!.appendChild((item as Element).cloneNode(true)))
+
+  gsap.ticker.add(() => {
+    smoothVelocity.value += (targetVelocity.value - smoothVelocity.value) * 0.5;
+
+    const baseSpeed = 0.45;
+    const speed = baseSpeed + smoothVelocity.value * 9;
+
+    marqueePosition.value -= speed;
+
+    const trackWidth = track.value!.scrollWidth / 2;
+    if (marqueePosition.value <= -trackWidth) {
+      marqueePosition.value = 0;
+    }
+
+    gsap.set(track.value!, { x: marqueePosition.value });
+
+    targetVelocity.value *= 0.9;
+  })
+
+  ScrollTrigger.create({
+    trigger: ".pane",
+    start: "top top",
+    end: "bottom bottom",
+    onUpdate: (self) => {
+      const scrollProgress = self.progress
+
+      gsap.set(indicator.value, { "--progress": scrollProgress })
+
+      if (scrollProgress <= 0.5) {
+        const phase1 = scrollProgress / 0.5
+        animateBlock(splitInstances[0]!, splitInstances[1]!, phase1)
+      } else {
+        const phase2 = (scrollProgress - 0.5) / 0.5
+        gsap.set(splitInstances[0]!.words, { yPercent: 100 })
+        animateBlock(splitInstances[1]!, splitInstances[2]!, phase2)
+      }
+    },
+  })
+})
 
 </script>
 
 <template>
   <main>
-    <header class="fixed top-0 left-0 p-8 w-[45%] flex items-center justify-between">
+    <header class="fixed top-0 left-0 p-8 w-[45%] z-2 flex items-center justify-between">
       <p class="uppercase font-geist text-sm">/ CG7349439</p>
       <p class="uppercase font-geist text-sm">Experiment_590</p>
     </header>
@@ -33,7 +133,7 @@
         </div>
   
         <div class="marquee">
-          <div class="marquee-track">
+          <div ref="marquee-track" class="marquee-track">
             <div class="marquee-item"><NuxtImg src="/images/img_1.jpg" /></div>
             <div class="marquee-item"><NuxtImg src="/images/img_2.jpg" /></div>
             <div class="marquee-item"><NuxtImg src="/images/img_3.jpg" /></div>
@@ -47,7 +147,7 @@
           </div>
         </div>
   
-        <div class="scroll-indicator"></div>
+        <div ref="scroll-indicator" class="scroll-indicator"></div>
       </div>
     </section>
   </main>
